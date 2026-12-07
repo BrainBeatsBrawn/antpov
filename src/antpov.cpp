@@ -131,7 +131,9 @@ std::int32_t main (std::int32_t argc, char* argv[])
         dhg->show_flat = false;
         dhg->setGamma (0.45f);
         dhg->twodimensional (false);
-        dhg->addMeshgroup (*v.get_head_mesh(0)); // Adds the ant head model
+        if (v.get_head_mesh(0) != nullptr) {
+            dhg->addMeshgroup (*v.get_head_mesh(0)); // Adds the ant head model
+        }
         dhg->finalize();
         ep1 = vant.addVisualModel (dhg);
         ep1->scaleViewMatrix (1000);
@@ -142,7 +144,9 @@ std::int32_t main (std::int32_t argc, char* argv[])
         eyevm1->name = "Ant Eyes";
         eyevm1->show_3d = true;
         eyevm1->setGamma (0.45f);
-        eyevm1->addMeshgroup (*v.get_head_mesh(0));
+        if (v.get_head_mesh(0) != nullptr) {
+            eyevm1->addMeshgroup (*v.get_head_mesh(0));
+        }
         eyevm1->finalize();
         ep1 = vant.addVisualModel (eyevm1);
         // Scale this model up, so it's not tiny like the one in the main scene
@@ -167,13 +171,15 @@ std::int32_t main (std::int32_t argc, char* argv[])
     std::uint32_t cyl_h = 90;
     sm::grid g1(cyl_w, cyl_h, dx, nul, sm::griddomainwrap::horizontal, sm::gridorder::bottomleft_to_topright);
 
+    craysim::doublehexgrid<glver>* dhp = nullptr; // optional extra double hex of flat eyes
+
     // Showing a cylindrical representation, if it is present
-    if (v.efpaths.size() > 1 && v.efpaths[1].find ("cyl.eye") != std::string::npos) {
-        // We have a 2D cylindrical representation in camera 1. Make a GridVisual.
+    if (v.efpaths.size() > 0 && v.efpaths[0].find ("cyl.eye") != std::string::npos) {
+        // We have a 2D cylindrical representation. Make a GridVisual.
         auto gv1 = std::make_unique<mplot::GridVisual<float, std::uint32_t, float, glver>>(&g1, sm::vec<>{-g1.width_of_pixels() / 2.0f, 1, 0});
         gv1->set_parent (veye.get_id());
         gv1->gridVisMode = mplot::GridVisMode::RectInterp;
-        gv1->setVectorData (reinterpret_cast<std::vector<sm::vec<float>>*>(&v.ommatidia_datas[1]));
+        gv1->setVectorData (reinterpret_cast<std::vector<sm::vec<float>>*>(&v.ommatidia_datas[0]));
         gv1->cm.setType (mplot::ColourMapType::RGB);
         gv1->setGamma (0.45f);
         gv1->zScale.set_params (0, 0); // As it's an image, we don't want relief, so set the zScale to have a zero gradient
@@ -184,39 +190,38 @@ std::int32_t main (std::int32_t argc, char* argv[])
 
         veye.setSceneTrans (sm::vec<float,3>{ float{-0.0245425}, float{-0.876597}, float{-1.56183} });
         veye.setSceneRotation (sm::quaternion<float>{ float{1}, float{0}, float{0}, float{0} });
-    }
+    } else {
+        // 2D eye representation (goes in the other window)
+        auto eyevm2 = std::make_unique<craysim::compoundray::EyeVisual<glver>> (sm::vec<>{}, &v.ommatidia_datas[0], v.get_ommatidia_ptr(0));
+        eyevm2->set_parent (veye.get_id());
+        eyevm2->name = "2D Ant Eyes";
+        craysim::add_ant_eye_spherical_projection<glver> (v, eyevm2.get(), 0);
+        eyevm2->show_3d = false;
+        eyevm2->setGamma (0.45f);
+        eyevm2->twodimensional (twodee);
+        eyevm2->show_sphere = false;
+        eyevm2->show_rays = false;
+        sm::mat<float, 4> mflip (sm::quaternion<float>{0, 0, 1, 0});
+        eyevm2->setViewMatrix (mflip);
+        eyevm2->finalize();
+        ep2 = veye.addVisualModel (eyevm2);
+        ep2->scaleViewMatrix (1000);
 
-    // 2D eye representation (goes in the other window)
-    auto eyevm2 = std::make_unique<craysim::compoundray::EyeVisual<glver>> (sm::vec<>{}, &v.ommatidia_datas[0], v.get_ommatidia_ptr(0));
-    eyevm2->set_parent (veye.get_id());
-    eyevm2->name = "2D Ant Eyes";
-    craysim::add_ant_eye_spherical_projection<glver> (v, eyevm2.get(), 0);
-    eyevm2->show_3d = false;
-    eyevm2->setGamma (0.45f);
-    eyevm2->twodimensional (twodee);
-    eyevm2->show_sphere = false;
-    eyevm2->show_rays = false;
-    sm::mat<float, 4> mflip (sm::quaternion<float>{0, 0, 1, 0});
-    eyevm2->setViewMatrix (mflip);
-    eyevm2->finalize();
-    ep2 = veye.addVisualModel (eyevm2);
-    ep2->scaleViewMatrix (1000);
-
-    craysim::doublehexgrid<glver>* dhp = nullptr; // optional extra double hex of flat eyes
-    if (v.sim_opts.test (craysim::options::eye_is_hex)) {
-        auto dhg = std::make_unique<craysim::doublehexgrid<glver>> (&eye_hexgrid, sm::vec<>{});
-        dhg->set_parent (veye.get_id());
-        dhg->ommData = &v.ommatidia_datas[0];
-        dhg->ommatidia = v.get_ommatidia_ptr(0); // gets repeatedly reset in craysim_visual
-        dhg->show_flat = true; // couple of issues to solve here
-        dhg->second_grid_flip_lr = true;   // flip the second grid left-right
-        dhg->grid_offset = {0.00075f, 0}; // grid offset is applied in opposide senses to each grid
-        dhg->setGamma (0.45f);
-        dhg->twodimensional (twodee);
-        dhg->setViewMatrix (mflip);
-        dhg->finalize();
-        dhp = veye.addVisualModel (dhg);
-        dhp->scaleViewMatrix (1000);
+        if (v.sim_opts.test (craysim::options::eye_is_hex)) {
+            auto dhg = std::make_unique<craysim::doublehexgrid<glver>> (&eye_hexgrid, sm::vec<>{});
+            dhg->set_parent (veye.get_id());
+            dhg->ommData = &v.ommatidia_datas[0];
+            dhg->ommatidia = v.get_ommatidia_ptr(0); // gets repeatedly reset in craysim_visual
+            dhg->show_flat = true; // couple of issues to solve here
+            dhg->second_grid_flip_lr = true;   // flip the second grid left-right
+            dhg->grid_offset = {0.00075f, 0}; // grid offset is applied in opposide senses to each grid
+            dhg->setGamma (0.45f);
+            dhg->twodimensional (twodee);
+            dhg->setViewMatrix (mflip);
+            dhg->finalize();
+            dhp = veye.addVisualModel (dhg);
+            dhp->scaleViewMatrix (1000);
+        }
     }
 
     // An ant body to go in the scene
@@ -308,7 +313,7 @@ std::int32_t main (std::int32_t argc, char* argv[])
 
         if (gv1p != nullptr) {
             //gv1p->reinitColours();
-            gv1p->setVectorData (reinterpret_cast<std::vector<sm::vec<float>>*>(&v.ommatidia_datas[1]));
+            gv1p->setVectorData (reinterpret_cast<std::vector<sm::vec<float>>*>(&v.ommatidia_datas[0]));
             gv1p->reinit();
             gv1p->render();
         }
