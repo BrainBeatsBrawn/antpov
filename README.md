@@ -1,5 +1,12 @@
 # Ant POV simulator
 
+![Windows 25 build test](https://github.com/BrainBeatsBrawn/antpov/actions/workflows/windows-cmakevstudio-2025.yml/badge.svg)
+![Mac OS homebrew clang build test](https://github.com/BrainBeatsBrawn/antpov/actions/workflows/mac-cmakeninja-clang.yml/badge.svg)
+![Ubuntu clang 20 build test](https://github.com/BrainBeatsBrawn/antpov/actions/workflows/ubuntu-cmakeninja-clang20.yml/badge.svg)
+![Ubuntu clang 22 build test](https://github.com/BrainBeatsBrawn/antpov/actions/workflows/ubuntu-cmakeninja-clang22.yml/badge.svg)
+![Ubuntu gcc 15 build test](https://github.com/BrainBeatsBrawn/antpov/actions/workflows/ubuntu-cmakeninja-gcc15.yml/badge.svg)
+![Ubuntu gcc 16 build test](https://github.com/BrainBeatsBrawn/antpov/actions/workflows/ubuntu-cmakeninja-gcc16.yml/badge.svg)
+
 **antpov** is a program to show an ant's point of view in a model environment.
 
 It opens a
